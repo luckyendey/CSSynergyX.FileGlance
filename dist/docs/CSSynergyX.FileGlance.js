@@ -24,7 +24,9 @@
         cdn: {
             jszip: 'https://unpkg.com/jszip/dist/jszip.min.js',
             docxjs: 'https://unpkg.com/docx-preview@0.3.6/dist/docx-preview.min.js',
-            xlsx: 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js'
+            xlsx: 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js',
+            hljs: 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js',
+            hljsCss: 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css'
         }
     };
 
@@ -395,6 +397,33 @@
         return next();
     }
 
+    var loadedStyles = {};
+    function loadStyleOnce(url) {
+        return new Promise(function (resolve, reject) {
+            if (loadedStyles[url] === true) return resolve();
+            var l = document.createElement('link');
+            l.rel = 'stylesheet';
+            l.href = url;
+            l.onload = function () { loadedStyles[url] = true; resolve(); };
+            l.onerror = function () { reject(new Error('Failed to load ' + url)); };
+            document.head.appendChild(l);
+        });
+    }
+
+    function loadStyleWithFallback(urls) {
+        var i = 0;
+        function next() { if (i >= urls.length) return Promise.resolve(); var url = urls[i++]; return loadStyleOnce(url).catch(function () { return next(); }); }
+        return next();
+    }
+
+    function ensureHljs() {
+        var base = getScriptBase('CSSynergyX.FileGlance.js');
+        return Promise.all([
+            loadStyleWithFallback([base + 'highlight-github.min.css', CFG.cdn.hljsCss]),
+            loadScriptWithFallback([base + 'highlight.min.js', CFG.cdn.hljs]).catch(function () { })
+        ]);
+    }
+
     function getScriptBase(fileName) {
         var scripts = document.getElementsByTagName('script');
         for (var i = 0; i < scripts.length; i++) {
@@ -545,7 +574,21 @@
         });
     }
 
+    var hljsLangMap = {
+        aspx: 'xml', ascx: 'xml', ashx: 'xml', asmx: 'xml', config: 'xml', htm: 'xml', html: 'xml',
+        cs: 'csharp', js: 'javascript', ts: 'typescript', yml: 'yaml', md: 'markdown', sh: 'bash', ps1: 'powershell'
+    };
+
     function highlightCode(text, ext) {
+        if (ext !== 'log' && ext !== 'txt' && window.hljs) {
+            try {
+                var lang = hljsLangMap[ext] || ext;
+                if (lang && window.hljs.getLanguage(lang)) {
+                    return window.hljs.highlight(text, { language: lang, ignoreIllegals: true }).value;
+                }
+                return window.hljs.highlightAuto(text).value;
+            } catch (_) { }
+        }
         var esc = escapeHtml(text);
         if (ext === 'json') {
             return esc.replace(/(&quot;(?:\\.|[^&]|&(?!quot;))*&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, function (m, str, colon, bool, num) {
@@ -699,7 +742,8 @@
     }
 
     function viewAsText(url, ext) {
-        return fetchText(url).then(function (txt) {
+        return Promise.all([ensureHljs(), fetchText(url)]).then(function (results) {
+            var txt = results[1];
             if (ext === 'json') {
                 try { txt = JSON.stringify(JSON.parse(txt), null, 2); } catch (_) { }
             }
@@ -711,7 +755,7 @@
 
             function showSource() {
                 var pre = document.createElement('pre');
-                pre.className = 'csfg-text-pre';
+                pre.className = 'csfg-text-pre hljs';
                 pre.innerHTML = highlightCode(txt, ext);
                 scroll.innerHTML = '';
                 scroll.appendChild(pre);

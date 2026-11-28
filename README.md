@@ -10,7 +10,7 @@ A **page extension add-in** for Exact Synergy Enterprise that adds inline file v
   - **Documents**: DOCX (Word documents in a paper-on-canvas view)
   - **Spreadsheets & Data**: XLSX, XLS, CSV (tabbed sheet switcher with live row search/filter)
   - **PDFs**: PDF documents
-  - **Text & Code**: TXT, LOG, JSON, XML, HTML, ASPX, CS, JS, CSS, SQL, YAML, CONFIG, MD (with built-in syntax highlighting and Markdown Preview / Source toggle)
+  - **Text & Code**: TXT, LOG, JSON, XML, HTML, ASPX, CS, JS, TS, CSS, SQL, YAML, INI, CONFIG, SH, PS1, MD (powered by `highlight.js` with offline/CDN fallback, plus Markdown Preview / Source toggle with GFM tables)
   - **Media**: MP4, WebM, OGG (video) and MP3, WAV, M4A (audio)
 - **Interactive Image Viewer**: 
   - Zoom in/out functionality (`Ctrl + Wheel` or floating pill toolbar)
@@ -50,7 +50,7 @@ A **page extension add-in** for Exact Synergy Enterprise that adds inline file v
 Once installed, the extension automatically:
 
 1. **Detects attachment tables** on WflRequest pages
-2. **Adds "View" buttons** next to existing "Delete" buttons for each attachment
+2. **Adds "View" buttons** next to existing "Delete" buttons (and on read-only rows without Delete buttons)
 3. **Enables file preview** when users click the "View" button
 
 ### Keyboard Shortcuts
@@ -71,11 +71,17 @@ Once installed, the extension automatically:
 
 ## Development
 
-### Building from Source
+### Building & Packaging a Release
 
 1. Clone the repository
-2. Open `CSSynergyX.FileGlance.slnx` in Visual Studio and build in Release mode (or run `.\build-release.ps1` in PowerShell to sync `setup/` to `dist/`, build the DLL if MSBuild is available, and generate `dist/SynergyX-FileGlance-1.0.zip`)
-3. Copy all folders under `setup` (or extract the release ZIP) to your Synergy web server
+2. Open `CSSynergyX.FileGlance.slnx` in Visual Studio and build in Release mode, **or** run `.\build-release.ps1` in PowerShell
+3. `.\build-release.ps1` automatically:
+   - Reads the version from `VERSION` (or `-Version <ver>` override)
+   - Syncs `AssemblyVersion` / `AssemblyFileVersion` in `AssemblyInfo.cs`
+   - Copies `setup/` assets (`docs/`, `xml/`) to `dist/`
+   - Compiles the `Release` DLL with MSBuild (when available)
+   - Packages `bin/`, `docs/`, and `xml/` into `dist/SynergyX-FileGlance-<version>.zip`
+4. Extract the release ZIP (or copy `setup/` + compiled DLL) to your Synergy web server
 
 ## Credits
 
@@ -84,6 +90,7 @@ This project uses the following open-source libraries:
 - **[SheetJS](https://github.com/SheetJS/sheetjs)** - Community Edition for parsing and writing spreadsheet files
 - **[docxjs](https://github.com/VolodymyrBaydalka/docxjs/)** - JavaScript library for rendering DOCX documents in the browser
 - **[JSZip](https://github.com/Stuk/jszip)** - JavaScript library for creating, reading and editing ZIP files
+- **[highlight.js](https://github.com/highlightjs/highlight.js)** - Syntax highlighting for the web (BSD-3-Clause)
 
 We extend our gratitude to the maintainers and contributors of these excellent libraries that make this project possible.
 
@@ -96,6 +103,14 @@ This project is licensed under the GNU General Public License v3.0 - see the [LI
 This is an open-source project. For issues, feature requests, or contributions, please refer to the project repository.
 
 ## Version History
+
+- **v1.1** (2026): UI/UX revamp & expanded format support
+  - shadcn/ui-inspired modal dialog, Download-style View button, and read-only attachment row support
+  - Prev/Next attachment navigation, fullscreen toggle, and direct Download button
+  - Tabbed Excel/CSV viewer with live row search/filter
+  - Syntax highlighting via `highlight.js` (with local `/docs/` bundle, CDN fallback, and built-in offline fallback) and Markdown Preview/Source toggle with GFM tables
+  - Native audio/video player support and image rotation / double-click zoom toggle
+  - Centralized `VERSION` file and automated `build-release.ps1` packaging
 
 - **v1.0.0** (2025): Initial release
   - Basic file preview functionality

@@ -1,13 +1,39 @@
 param(
-    [string]$Version = "1.0",
+    [string]$Version = "",
     [string]$Configuration = "Release"
 )
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$VersionFile = Join-Path $Root "VERSION"
 $SetupDir = Join-Path $Root "setup"
 $DistDir = Join-Path $Root "dist"
 $Csproj = Join-Path $Root "CSSynergyX.FileGlance.PageExtension\CSSynergyX.FileGlance.PageExtension.csproj"
+$AssemblyInfo = Join-Path $Root "CSSynergyX.FileGlance.PageExtension\Properties\AssemblyInfo.cs"
+
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    if (Test-Path $VersionFile) {
+        $Version = (Get-Content $VersionFile -Raw).Trim()
+    } else {
+        $Version = "1.0"
+    }
+}
+
+# Normalize to 4-part .NET assembly version (e.g. 1.1 -> 1.1.0.0)
+$Parts = @($Version -replace '[^0-9.]', '' -split '\.' | Where-Object { $_ -ne '' })
+while ($Parts.Count -lt 4) { $Parts += '0' }
+$AssemblyVer = ($Parts[0..3]) -join '.'
+
+if (Test-Path $AssemblyInfo) {
+    $Content = Get-Content $AssemblyInfo -Raw
+    $Updated = $Content `
+        -replace '\[assembly:\s*AssemblyVersion\("[^"]*"\)\]', "[assembly: AssemblyVersion(""$AssemblyVer"")]" `
+        -replace '\[assembly:\s*AssemblyFileVersion\("[^"]*"\)\]', "[assembly: AssemblyFileVersion(""$AssemblyVer"")]"
+    if ($Updated -ne $Content) {
+        Set-Content -Path $AssemblyInfo -Value $Updated -NoNewline
+        Write-Host "==> Updated AssemblyInfo.cs to $AssemblyVer" -ForegroundColor Cyan
+    }
+}
 
 Write-Host "==> Syncing setup/ assets to dist/..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path (Join-Path $DistDir "docs") | Out-Null
@@ -50,8 +76,8 @@ if ($MsBuild -and (Test-Path $Csproj)) {
     Write-Warning "MSBuild not found. Packaging docs/ and xml/ only (compile CSSynergyX.FileGlance.slnx in Visual Studio to include bin/)."
 }
 
+Get-ChildItem -Path $DistDir -Filter "SynergyX-FileGlance-*.zip" -ErrorAction SilentlyContinue | Remove-Item -Force
 $ZipPath = Join-Path $DistDir "SynergyX-FileGlance-$Version.zip"
-if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
 Compress-Archive -Path (Join-Path $StageDir "*") -DestinationPath $ZipPath -Force
 Remove-Item $StageDir -Recurse -Force
 
