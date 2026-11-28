@@ -10,7 +10,7 @@ A **page extension add-in** for Exact Synergy Enterprise that adds inline file v
   - **Documents**: DOCX (Word documents in a paper-on-canvas view)
   - **Spreadsheets & Data**: XLSX, XLS, CSV (tabbed sheet switcher with live row search/filter)
   - **PDFs**: PDF documents
-  - **Text & Code**: TXT, LOG, JSON (pretty-printed), XML, MD
+  - **Text & Code**: TXT, LOG, JSON, XML, HTML, ASPX, CS, JS, CSS, SQL, YAML, CONFIG, MD (with built-in syntax highlighting and Markdown Preview / Source toggle)
   - **Media**: MP4, WebM, OGG (video) and MP3, WAV, M4A (audio)
 - **Interactive Image Viewer**: 
   - Zoom in/out functionality (`Ctrl + Wheel` or floating pill toolbar)
