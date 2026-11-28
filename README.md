@@ -4,19 +4,22 @@ A **page extension add-in** for Exact Synergy Enterprise that adds inline file v
 
 ## Features
 
-- **In-place File Preview**: View files directly in a modal overlay without leaving the current page
+- **In-place File Preview**: View files directly in a modern modal overlay with Prev/Next attachment navigation, fullscreen toggle, and direct download
 - **Multi-format Support**: Supports various file formats including:
-  - **Images**: PNG, JPG, JPEG, GIF, BMP, WebP, SVG
-  - **Documents**: DOCX (Word documents)
-  - **Spreadsheets**: XLSX, XLS (Excel files)
+  - **Images**: PNG, JPG, JPEG, GIF, BMP, WebP, SVG (with transparent checkerboard canvas)
+  - **Documents**: DOCX (Word documents in a paper-on-canvas view)
+  - **Spreadsheets & Data**: XLSX, XLS, CSV (tabbed sheet switcher with live row search/filter)
   - **PDFs**: PDF documents
+  - **Text & Code**: TXT, LOG, JSON (pretty-printed), XML, MD
+  - **Media**: MP4, WebM, OGG (video) and MP3, WAV, M4A (audio)
 - **Interactive Image Viewer**: 
-  - Zoom in/out functionality
+  - Zoom in/out functionality (`Ctrl + Wheel` or floating pill toolbar)
   - Pan and drag to navigate large images
-  - Fit to window and actual size options
+  - Fit to window, actual size (`100%`), double-click toggle, and 90° rotation
   - Keyboard shortcuts for navigation
-- **Responsive Design**: Modal viewer adapts to different screen sizes
-- **Fallback Support**: Uses CDN resources with local fallbacks for reliability
+- **Read-Only Row Support**: Automatically adds View buttons to attachment rows even when no Delete button is present
+- **Responsive Design**: Modal header and viewer adapt cleanly to different screen sizes
+- **Fallback Support**: Uses local `/docs/` resources with CDN fallbacks for reliability
 
 ## Installation
 
@@ -50,12 +53,15 @@ Once installed, the extension automatically:
 2. **Adds "View" buttons** next to existing "Delete" buttons for each attachment
 3. **Enables file preview** when users click the "View" button
 
-### Keyboard Shortcuts (Image Viewer)
+### Keyboard Shortcuts
 - `Escape`: Close the modal
-- `+` or `=`: Zoom in
-- `-` or `_`: Zoom out  
-- `0`: Reset to actual size
-- `F`: Fit to window
+- `←` / `→`: Switch to previous / next attachment
+- `+` or `=`: Zoom in (image viewer)
+- `-` or `_`: Zoom out (image viewer)
+- `0`: Reset to actual size and 0° rotation (image viewer)
+- `F`: Fit to window (image viewer)
+- `R`: Rotate 90° clockwise (image viewer)
+- `Double-click`: Toggle between Fit and 100% (image viewer)
 
 ## Browser Compatibility
 
@@ -68,9 +74,8 @@ Once installed, the extension automatically:
 ### Building from Source
 
 1. Clone the repository
-2. Open `CSSynergyX.FileGlance.slnx` in Visual Studio
-3. Build the project in Release mode
-4. Copy all folders under the "setup" directory to your Synergy web server
+2. Open `CSSynergyX.FileGlance.slnx` in Visual Studio and build in Release mode (or run `.\build-release.ps1` in PowerShell to sync `setup/` to `dist/`, build the DLL if MSBuild is available, and generate `dist/SynergyX-FileGlance-1.0.zip`)
+3. Copy all folders under `setup` (or extract the release ZIP) to your Synergy web server
 
 ## Credits
 

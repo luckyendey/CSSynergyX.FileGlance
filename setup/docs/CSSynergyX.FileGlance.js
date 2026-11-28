@@ -75,6 +75,8 @@
             '#' + CFG.ids.badge + '[data-kind="xlsx"]{background:#ecfdf5;border-color:#a7f3d0;color:#047857;}',
             '#' + CFG.ids.badge + '[data-kind="docx"]{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;}',
             '#' + CFG.ids.badge + '[data-kind="pdf"]{background:#fff1f2;border-color:#fecdd3;color:#be123c;}',
+            '#' + CFG.ids.badge + '[data-kind="text"]{background:#f4f4f5;border-color:#d4d4d8;color:#3f3f46;}',
+            '#' + CFG.ids.badge + '[data-kind="media"]{background:#faf5ff;border-color:#e9d5ff;color:#7e22ce;}',
             '#' + CFG.ids.title + '{font:600 14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#09090b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;}',
             '#' + CFG.ids.counter + '{font:500 12px/1 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#71717a;flex-shrink:0;}',
             '.csfg-header-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}',
@@ -99,9 +101,14 @@
             '#' + CFG.ids.body + ' .csfg-zoom-sep{width:1px;height:16px;background:#e4e4e7;margin:0 3px;}',
             '#' + CFG.ids.body + ' .csfg-imgwrap.grab{cursor:grab;}',
             '#' + CFG.ids.body + ' .csfg-imgwrap.grabbing{cursor:grabbing;}',
-            /* XLSX tabbed viewer - shadcn/ui Tabs */
+            /* XLSX tabbed viewer - shadcn/ui Tabs + Search */
             '.csfg-xlsx-wrap{display:flex;flex-direction:column;height:100%;background:#fff;}',
-            '.csfg-xlsx-tabs{display:flex;align-items:center;gap:4px;padding:6px 12px;background:#fafafa;border-bottom:1px solid #e4e4e7;overflow-x:auto;flex-shrink:0;}',
+            '.csfg-xlsx-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:#fafafa;border-bottom:1px solid #e4e4e7;flex-shrink:0;}',
+            '.csfg-xlsx-tablist{display:flex;align-items:center;gap:4px;overflow-x:auto;min-width:0;flex:1;}',
+            '.csfg-xlsx-search{display:flex;align-items:center;gap:6px;flex-shrink:0;}',
+            '.csfg-xlsx-input{height:28px;width:170px;padding:0 9px;border:1px solid #e4e4e7;border-radius:6px;background:#fff;color:#09090b;font:400 12px/1 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;outline:none;transition:border-color .15s;}',
+            '.csfg-xlsx-input:focus{border-color:#18181b;}',
+            '.csfg-xlsx-count{font:500 11px/1 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#71717a;white-space:nowrap;}',
             '.csfg-xlsx-tab{padding:5px 12px;border:none;background:transparent;color:#71717a;font:500 12px/1.3 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;cursor:pointer;white-space:nowrap;border-radius:6px;transition:color .15s,background .15s;}',
             '.csfg-xlsx-tab:hover{color:#09090b;background:#f4f4f5;}',
             '.csfg-xlsx-tab.active{color:#09090b;background:#fff;box-shadow:0 1px 2px 0 rgba(0,0,0,.06);border:1px solid #e4e4e7;}',
@@ -112,7 +119,17 @@
             '.csfg-xlsx-grid tr:nth-child(even) td{background:#fafafa;}',
             /* DOCX paper canvas */
             '.csfg-docx-canvas{min-height:100%;background:#f4f4f5;padding:20px;box-sizing:border-box;}',
-            '.csfg-docx-paper{max-width:900px;margin:0 auto;background:#fff;border:1px solid #e4e4e7;border-radius:8px;box-shadow:0 1px 3px 0 rgba(0,0,0,.06);padding:16px;overflow-x:auto;}'
+            '.csfg-docx-paper{max-width:900px;margin:0 auto;background:#fff;border:1px solid #e4e4e7;border-radius:8px;box-shadow:0 1px 3px 0 rgba(0,0,0,.06);padding:16px;overflow-x:auto;}',
+            /* Text & Code viewer */
+            '.csfg-text-wrap{min-height:100%;background:#fafafa;padding:16px;box-sizing:border-box;}',
+            '.csfg-text-pre{max-width:1000px;margin:0 auto;padding:16px 20px;background:#fff;border:1px solid #e4e4e7;border-radius:8px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#09090b;white-space:pre-wrap;word-break:break-word;overflow-x:auto;}',
+            /* Media viewer */
+            '.csfg-media-wrap{display:flex;align-items:center;justify-content:center;height:100%;padding:20px;box-sizing:border-box;background:#09090b;}',
+            '.csfg-media-wrap.csfg-audio{background:#fafafa;}',
+            '.csfg-media-wrap video{max-width:100%;max-height:100%;border-radius:8px;outline:none;box-shadow:0 10px 30px rgba(0,0,0,.35);}',
+            '.csfg-media-wrap audio{width:100%;max-width:460px;outline:none;}',
+            /* Responsive header */
+            '@media (max-width:640px){#' + CFG.ids.header + '{padding:8px 10px;gap:8px;}#' + CFG.ids.download + ' span{display:none;}.csfg-hbtn{padding:0 8px;}.csfg-xlsx-input{width:120px;}}'
         ].join('\n');
         document.head.appendChild(style);
     }
@@ -230,9 +247,11 @@
 
     function badgeKindForExt(ext) {
         if (imageExts[ext]) return 'image';
-        if (ext === 'xlsx' || ext === 'xls') return 'xlsx';
+        if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') return 'xlsx';
         if (ext === 'docx') return 'docx';
         if (ext === 'pdf') return 'pdf';
+        if (textExts[ext]) return 'text';
+        if (videoExts[ext] || audioExts[ext]) return 'media';
         return 'other';
     }
 
@@ -388,6 +407,10 @@
         return fetch(url, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
     }
 
+    function fetchText(url) {
+        return fetch(url, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+    }
+
     // --- Viewers ---
     function viewWithDocx(url) {
         var base = getScriptBase('CSSynergyX.FileGlance.js');
@@ -421,11 +444,44 @@
 
                 var tabBar = document.createElement('div');
                 tabBar.className = 'csfg-xlsx-tabs';
+                var tabList = document.createElement('div');
+                tabList.className = 'csfg-xlsx-tablist';
+
+                var searchBox = document.createElement('div');
+                searchBox.className = 'csfg-xlsx-search';
+                var searchInput = document.createElement('input');
+                searchInput.type = 'search';
+                searchInput.className = 'csfg-xlsx-input';
+                searchInput.placeholder = 'Filter rows...';
+                searchInput.setAttribute('aria-label', 'Filter rows');
+                var countLabel = document.createElement('span');
+                countLabel.className = 'csfg-xlsx-count';
+                searchBox.appendChild(searchInput);
+                searchBox.appendChild(countLabel);
+
+                tabBar.appendChild(tabList);
+                tabBar.appendChild(searchBox);
+
                 var grid = document.createElement('div');
                 grid.className = 'csfg-xlsx-grid';
 
+                function applyFilter() {
+                    var q = (searchInput.value || '').toLowerCase().trim();
+                    var rows = grid.querySelectorAll('table tr');
+                    if (rows.length <= 1) { countLabel.textContent = ''; return; }
+                    var shown = 0, total = rows.length - 1;
+                    for (var r = 1; r < rows.length; r++) {
+                        var match = !q || (rows[r].textContent || '').toLowerCase().indexOf(q) >= 0;
+                        rows[r].style.display = match ? '' : 'none';
+                        if (match) shown++;
+                    }
+                    countLabel.textContent = q ? (shown + ' / ' + total) : (total + ' rows');
+                }
+
+                searchInput.addEventListener('input', debounce(applyFilter, 120));
+
                 function selectSheet(idx) {
-                    var btns = tabBar.querySelectorAll('.csfg-xlsx-tab');
+                    var btns = tabList.querySelectorAll('.csfg-xlsx-tab');
                     for (var j = 0; j < btns.length; j++) {
                         if (j === idx) btns[j].classList.add('active');
                         else btns[j].classList.remove('active');
@@ -435,6 +491,7 @@
                     grid.innerHTML = ws ? window.XLSX.utils.sheet_to_html(ws, { editable: false }) : '<div class="csfg-center">Empty sheet</div>';
                     grid.scrollTop = 0;
                     grid.scrollLeft = 0;
+                    applyFilter();
                 }
 
                 for (var i = 0; i < wb.SheetNames.length; i++) {
@@ -443,7 +500,7 @@
                     tab.className = 'csfg-xlsx-tab' + (i === 0 ? ' active' : '');
                     tab.textContent = wb.SheetNames[i];
                     tab.onclick = (function (idx) { return function () { selectSheet(idx); }; })(i);
-                    tabBar.appendChild(tab);
+                    tabList.appendChild(tab);
                 }
 
                 wrap.appendChild(tabBar);
@@ -453,6 +510,38 @@
                 else grid.innerHTML = '<div class="csfg-center">No sheets found in workbook.</div>';
             });
         });
+    }
+
+    function viewAsText(url, ext) {
+        return fetchText(url).then(function (txt) {
+            if (ext === 'json') {
+                try { txt = JSON.stringify(JSON.parse(txt), null, 2); } catch (_) { }
+            }
+            var wrap = document.createElement('div');
+            wrap.className = 'csfg-text-wrap';
+            var pre = document.createElement('pre');
+            pre.className = 'csfg-text-pre';
+            pre.textContent = txt;
+            wrap.appendChild(pre);
+            setModalContent(wrap);
+        });
+    }
+
+    function viewAsMedia(url, isAudio) {
+        var wrap = document.createElement('div');
+        wrap.className = 'csfg-media-wrap' + (isAudio ? ' csfg-audio' : '');
+        var el = document.createElement(isAudio ? 'audio' : 'video');
+        el.controls = true;
+        el.autoplay = false;
+        el.src = url;
+        el.onerror = function () { showError('Failed to load media file.'); };
+        wrap.appendChild(el);
+        setModalContent(wrap);
+        currentViewer = {
+            kind: 'media',
+            dispose: function () { try { el.pause(); el.removeAttribute('src'); el.load(); } catch (_) { } }
+        };
+        return Promise.resolve();
     }
 
     function viewInIframe(url) {
@@ -519,7 +608,7 @@
         function zoomIn() { applyScale(scale * 1.25); }
         function zoomOut() { applyScale(scale / 1.25); }
         function zoomFit() { applyScale(computeFit()); }
-        function zoomActual() { applyScale(1); }
+        function zoomActual() { rotation = 0; applyScale(1); }
         function rotateImg() { rotation = (rotation + 90) % 360; applyScale(scale); }
 
         var sep1 = document.createElement('div'); sep1.className = 'csfg-zoom-sep';
@@ -600,6 +689,12 @@
             if (d > 0) zoomOut(); else zoomIn();
         }, { passive: false });
 
+        img.addEventListener('dblclick', function (e) {
+            e.preventDefault();
+            if (Math.abs(scale - 1) < 0.01) zoomFit();
+            else applyScale(1);
+        });
+
         wrap.appendChild(img);
         setModalContent(wrap);
         var body = document.getElementById(CFG.ids.body);
@@ -615,9 +710,13 @@
         docx: viewWithDocx,
         xlsx: viewWithXlsx,
         xls: viewWithXlsx,
+        csv: viewWithXlsx,
         pdf: viewInIframe
     };
     var imageExts = { png: 1, jpg: 1, jpeg: 1, gif: 1, bmp: 1, webp: 1, svg: 1 };
+    var textExts = { txt: 1, log: 1, json: 1, xml: 1, md: 1 };
+    var videoExts = { mp4: 1, webm: 1, ogg: 1 };
+    var audioExts = { mp3: 1, wav: 1, m4a: 1 };
 
     function viewFile(url, displayName, playlistIdx, downloadUrl) {
         if (typeof playlistIdx === 'number') activeIndex = playlistIdx;
@@ -631,6 +730,15 @@
         }
         if (imageExts[ext]) {
             return viewAsImage(url).catch(function () { showError('Failed to preview image.'); });
+        }
+        if (textExts[ext]) {
+            return viewAsText(url, ext).catch(function () { showError('Failed to preview text file.'); });
+        }
+        if (videoExts[ext]) {
+            return viewAsMedia(url, false).catch(function () { showError('Failed to preview video.'); });
+        }
+        if (audioExts[ext]) {
+            return viewAsMedia(url, true).catch(function () { showError('Failed to preview audio.'); });
         }
         hideModal();
         window.open(url, '_blank');
