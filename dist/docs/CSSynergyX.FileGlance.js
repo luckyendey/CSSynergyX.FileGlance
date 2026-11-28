@@ -61,7 +61,7 @@
             /* Global SVG stroke guard against Synergy host CSS */
             '.csfg-view-btn svg,.csfg-view-btn svg *,.csfg-hbtn svg,.csfg-hbtn svg *,#' + CFG.ids.close + ' svg,#' + CFG.ids.close + ' svg *,.csfg-zoom-toolbar svg,.csfg-zoom-toolbar svg *{fill:none !important;}',
             /* Table View button - matches Download button style */
-            '.csfg-view-btn{display:inline-flex !important;align-items:center;justify-content:center;gap:5px;margin-right:6px !important;height:26px !important;padding:0 10px !important;border-radius:6px !important;border:1px solid #e4e4e7 !important;background:#fff !important;color:#0369a1 !important;font:500 12px/1 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;box-shadow:0 1px 2px 0 rgba(0,0,0,.04) !important;cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s,color .15s;}',
+            '.csfg-view-btn{display:inline-flex !important;align-items:center;justify-content:center;gap:5px;margin-right:6px !important;height:26px !important;padding:0 10px !important;border-radius:6px !important;border:1px solid #e4e4e7 !important;background:#fff !important;color:#0369a1 !important;font:500 12px/1 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;box-shadow:0 1px 2px 0 rgba(0,0,0,.04) !important;cursor:pointer;vertical-align:middle;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;}',
             '.csfg-view-btn:hover{background:#f4f4f5 !important;border-color:#d4d4d8 !important;color:#075985 !important;}',
             '.csfg-view-btn:focus-visible{outline:2px solid #0369a1;outline-offset:2px;}',
             '.csfg-view-btn svg{flex-shrink:0;width:14px;height:14px;color:inherit;stroke:currentColor;}',
@@ -1060,39 +1060,36 @@
             if (!tbl) return;
 
             var playlist = [];
-            var deleteButtons = tbl.querySelectorAll('button.liButton[onclick^="DeleteAttachment"]');
-            for (var i = 0; i < deleteButtons.length; i++) {
-                var delBtn = deleteButtons[i];
-                if (delBtn.parentNode && delBtn.parentNode.querySelector('button[data-fg-view="1"]')) continue;
-                var td = closestTd(delBtn);
-                var link = findSiblingLinkCell(td);
-                if (!link) continue;
+            var links = tbl.querySelectorAll('a[href]');
+            for (var i = 0; i < links.length; i++) {
+                var link = links[i];
                 var href = link.href || link.getAttribute('href');
-                if (!href || href.indexOf('javascript:') === 0) continue;
+                if (!href || href.indexOf('javascript:') === 0 || href.charAt(0) === '#') continue;
+
+                var linkTd = closestTd(link);
+                if (!linkTd) continue;
+
+                var nextTd = linkTd.nextElementSibling;
+                var prevTd = linkTd.previousElementSibling;
+                var nextDel = (nextTd && nextTd.tagName === 'TD') ? nextTd.querySelector('button.liButton[onclick^="DeleteAttachment"]') : null;
+                var prevDel = (prevTd && prevTd.tagName === 'TD') ? prevTd.querySelector('button.liButton[onclick^="DeleteAttachment"]') : null;
+
+                var delBtn = nextDel || prevDel || null;
+                var targetCell = nextDel ? nextTd
+                    : (prevDel ? prevTd
+                    : ((nextTd && nextTd.tagName === 'TD' && !nextTd.querySelector('a[href]')) ? nextTd : linkTd));
+
+                if (targetCell.querySelector('button[data-fg-view="1"]')) continue;
 
                 var item = { url: buildViewUrl(href), downloadUrl: href, name: filenameFromLink(link) };
                 var idx = playlist.length;
                 playlist.push(item);
-                delBtn.parentNode.insertBefore(createViewButton(item, idx, delBtn.className), delBtn);
-            }
 
-            // Fallback for read-only attachment rows without a Delete button
-            var rows = tbl.querySelectorAll('tr');
-            for (var r = 0; r < rows.length; r++) {
-                var row = rows[r];
-                if (row.querySelector('button[data-fg-view="1"]')) continue;
-                var rowLink = row.querySelector('a[href]');
-                if (!rowLink) continue;
-                var rowHref = rowLink.href || rowLink.getAttribute('href');
-                if (!rowHref || rowHref.indexOf('javascript:') === 0) continue;
-
-                var rItem = { url: buildViewUrl(rowHref), downloadUrl: rowHref, name: filenameFromLink(rowLink) };
-                var rIdx = playlist.length;
-                playlist.push(rItem);
-
-                var cells = row.querySelectorAll('td');
-                var targetCell = cells.length > 1 ? cells[cells.length - 1] : closestTd(rowLink);
-                if (targetCell) targetCell.appendChild(createViewButton(rItem, rIdx));
+                if (delBtn) {
+                    targetCell.insertBefore(createViewButton(item, idx, delBtn.className), delBtn);
+                } else {
+                    targetCell.appendChild(createViewButton(item, idx));
+                }
             }
 
             if (playlist.length > 0) activePlaylist = playlist;
