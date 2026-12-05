@@ -17,7 +17,7 @@ A **page extension add-in** for Exact Synergy Enterprise that adds inline file v
   - Pan and drag to navigate large images
   - Fit to window, actual size (`100%`), double-click toggle, and 90° rotation
   - Keyboard shortcuts for navigation
-- **Read-Only Row Support**: Automatically adds View buttons to attachment rows even when no Delete button is present
+- **Smart Action Buttons**: Adds a **View** button for previewable files and a **Download** button for unsupported formats (e.g. `.zip`), supporting 1-column and 2-column tables, read-only rows without Delete buttons, and automatically matching the Synergy host theme color
 - **Responsive Design**: Modal header and viewer adapt cleanly to different screen sizes
 - **Fallback Support**: Uses local `/docs/` resources with CDN fallbacks for reliability
 
@@ -49,9 +49,9 @@ A **page extension add-in** for Exact Synergy Enterprise that adds inline file v
 
 Once installed, the extension automatically:
 
-1. **Detects attachment tables** on WflRequest pages
-2. **Adds "View" buttons** next to existing "Delete" buttons (and on read-only rows without Delete buttons)
-3. **Enables file preview** when users click the "View" button
+1. **Detects attachment tables** on WflRequest pages (1-column and 2-column layouts)
+2. **Adds "View" or "Download" buttons** next to existing "Delete" buttons (and on read-only rows without Delete buttons), matching the active Synergy theme color
+3. **Enables file preview** when users click "View", or direct download when users click "Download" on unsupported file types
 
 ### Keyboard Shortcuts
 - `Escape`: Close the modal
@@ -105,7 +105,7 @@ This is an open-source project. For issues, feature requests, or contributions, 
 ## Version History
 
 - **v1.1** (2026): UI/UX revamp & expanded format support
-  - shadcn/ui-inspired modal dialog, Download-style View button, and read-only attachment row support
+  - shadcn/ui-inspired modal dialog, theme-matched View/Download buttons, 2-column attachment table support, and read-only row support
   - Prev/Next attachment navigation, fullscreen toggle, and direct Download button
   - Tabbed Excel/CSV viewer with live row search/filter
   - Syntax highlighting via `highlight.js` (with local `/docs/` bundle, CDN fallback, and built-in offline fallback) and Markdown Preview/Source toggle with GFM tables
