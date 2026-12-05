@@ -60,11 +60,11 @@
             '@keyframes csfgSpin{to{transform:rotate(360deg)}}',
             /* Global SVG stroke guard against Synergy host CSS */
             '.csfg-view-btn svg,.csfg-view-btn svg *,.csfg-hbtn svg,.csfg-hbtn svg *,#' + CFG.ids.close + ' svg,#' + CFG.ids.close + ' svg *,.csfg-zoom-toolbar svg,.csfg-zoom-toolbar svg *{fill:none !important;}',
-            /* Table View button - matches Download button style */
-            '.csfg-view-btn{display:inline-flex !important;align-items:center;justify-content:center;gap:5px;margin-right:6px !important;height:26px !important;padding:0 10px !important;border-radius:6px !important;border:1px solid #e4e4e7 !important;background:#fff !important;color:#0369a1 !important;font:500 12px/1 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;box-shadow:0 1px 2px 0 rgba(0,0,0,.04) !important;cursor:pointer;vertical-align:middle;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;}',
-            '.csfg-view-btn:hover{background:#f4f4f5 !important;border-color:#d4d4d8 !important;color:#075985 !important;}',
-            '.csfg-view-btn:focus-visible{outline:2px solid #0369a1;outline-offset:2px;}',
-            '.csfg-view-btn svg{flex-shrink:0;width:14px;height:14px;color:inherit;stroke:currentColor;}',
+            /* Table View / Download button - matches Download button style & host main color */
+            '.csfg-view-btn{display:inline-flex !important;align-items:center;justify-content:center;gap:4px;margin-right:6px !important;height:21px !important;padding:0 7px !important;border-radius:6px !important;border:1px solid #e4e4e7 !important;background:#fff !important;color:var(--csfg-accent,#0369a1) !important;font:500 11px/1 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif !important;box-shadow:0 1px 2px 0 rgba(0,0,0,.04) !important;cursor:pointer;vertical-align:middle;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;}',
+            '.csfg-view-btn:hover{background:#f4f4f5 !important;border-color:#d4d4d8 !important;color:var(--csfg-accent,#0369a1) !important;}',
+            '.csfg-view-btn:focus-visible{outline:2px solid var(--csfg-accent,#0369a1);outline-offset:2px;}',
+            '.csfg-view-btn svg{flex-shrink:0;width:12px;height:12px;color:inherit;stroke:currentColor;}',
             /* Overlay & Modal - shadcn/ui Dialog */
             '#' + CFG.ids.overlay + '{position:fixed;inset:0;background:rgba(9,9,11,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:' + CFG.z.overlay + ';display:none;animation:csfgFadeIn .16s ease-out;}',
             '#' + CFG.ids.modal + '{position:fixed;top:4%;left:50%;transform:translateX(-50%);width:90vw;max-width:1280px;height:92vh;background:#fff;border:1px solid #e4e4e7;border-radius:10px;box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);z-index:' + CFG.z.modal + ';display:none;overflow:hidden;flex-direction:column;animation:csfgModalIn .18s cubic-bezier(.16,1,.3,1);}',
@@ -1042,14 +1042,46 @@
         return null;
     }
 
-    function createViewButton(item, idx, baseClassName) {
+    function isSupportedExt(ext) {
+        return !!(viewers[ext] || imageExts[ext] || textExts[ext] || videoExts[ext] || audioExts[ext]);
+    }
+
+    function triggerDownload(url, filename) {
+        if (!url) return;
+        var a = document.createElement('a');
+        a.href = url;
+        if (filename) a.setAttribute('download', filename);
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    function detectHostAccentColor(tbl) {
+        try {
+            var sample = tbl.querySelector('button.liButton') || tbl.querySelector('a[href]') || document.querySelector('a[href]');
+            if (!sample || !window.getComputedStyle) return;
+            var c = window.getComputedStyle(sample).color;
+            if (c && c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)') {
+                document.documentElement.style.setProperty('--csfg-accent', c);
+            }
+        } catch (_) { }
+    }
+
+    function createViewButton(item, idx, baseClassName, supported) {
         var viewBtn = document.createElement('button');
         viewBtn.type = 'button';
         viewBtn.className = (baseClassName ? baseClassName + ' ' : '') + 'csfg-view-btn';
         viewBtn.setAttribute('data-fg-view', '1');
-        viewBtn.innerHTML = ICONS.eye + '<span>View</span>';
-        viewBtn.title = 'Preview ' + (item.name || 'file');
-        viewBtn.onclick = function () { viewFile(item.url, item.name, idx, item.downloadUrl); return false; };
+        if (supported) {
+            viewBtn.innerHTML = ICONS.eye + '<span>View</span>';
+            viewBtn.title = 'Preview ' + (item.name || 'file');
+            viewBtn.onclick = function () { viewFile(item.url, item.name, idx, item.downloadUrl); return false; };
+        } else {
+            viewBtn.innerHTML = ICONS.download + '<span>Download</span>';
+            viewBtn.title = 'Download ' + (item.name || 'file');
+            viewBtn.onclick = function () { triggerDownload(item.downloadUrl, item.name); return false; };
+        }
         return viewBtn;
     }
 
@@ -1058,6 +1090,8 @@
             ensureStyles();
             var tbl = document.getElementById(clientId);
             if (!tbl) return;
+
+            detectHostAccentColor(tbl);
 
             var playlist = [];
             var links = tbl.querySelectorAll('a[href]');
@@ -1081,15 +1115,22 @@
 
                 if (targetCell.querySelector('button[data-fg-view="1"]')) continue;
 
-                var item = { url: buildViewUrl(href), downloadUrl: href, name: filenameFromLink(link) };
-                var idx = playlist.length;
-                playlist.push(item);
+                var name = filenameFromLink(link);
+                var ext = getExtFromName(name || href);
+                var supported = isSupportedExt(ext);
+                var item = { url: buildViewUrl(href), downloadUrl: href, name: name };
+                var idx = -1;
+                if (supported) {
+                    idx = playlist.length;
+                    playlist.push(item);
+                }
 
+                var btn = createViewButton(item, idx, delBtn ? delBtn.className : '', supported);
                 if (delBtn) {
                     targetCell.style.whiteSpace = 'nowrap';
-                    targetCell.insertBefore(createViewButton(item, idx, delBtn.className), delBtn);
+                    targetCell.insertBefore(btn, delBtn);
                 } else {
-                    targetCell.appendChild(createViewButton(item, idx));
+                    targetCell.appendChild(btn);
                 }
             }
 
