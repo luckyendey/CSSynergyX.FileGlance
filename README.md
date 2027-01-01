@@ -41,9 +41,10 @@ A **page extension add-in** for Exact Synergy Enterprise that adds inline file v
 
 3. **Verify Installation:**
    - Open one of the workflow request with attachments
-   - You should see **"View"** buttons next to the existing "Delete" buttons for each attachment
-   ![The new "View" button](misc/images/img01.png)
+   - You should see **"View"** buttons next to the existing "Delete" buttons, and a **"Download"** button for files that cannot be previewed
+   ![View and Download buttons in the attachment list](misc/images/img01.png)
    - Click a "View" button to test the file preview functionality
+   ![A Word document open in the preview](misc/images/img02.png)
 
 ## Usage
 
@@ -104,13 +105,23 @@ This is an open-source project. For issues, feature requests, or contributions, 
 
 ## Version History
 
-- **v1.1** (2026): UI/UX revamp & expanded format support
-  - shadcn/ui-inspired modal dialog, theme-matched View/Download buttons, 2-column attachment table support, and read-only row support
+- **v1.4** (2026): Smart file action buttons
+  - View buttons for previewable files and Download buttons for unsupported formats, matching the Synergy theme color
+  - Works across attachment table layouts and read-only rows
+
+- **v1.3** (2026): Attachment button layout
+  - View buttons no longer wrap, and attachment links and buttons are placed better
+
+- **v1.2** (2026): UI/UX revamp & expanded format support
+  - shadcn/ui-inspired modal dialog, Download-style View button, and read-only attachment row support
   - Prev/Next attachment navigation, fullscreen toggle, and direct Download button
   - Tabbed Excel/CSV viewer with live row search/filter
   - Syntax highlighting via `highlight.js` (with local `/docs/` bundle, CDN fallback, and built-in offline fallback) and Markdown Preview/Source toggle with GFM tables
   - Native audio/video player support and image rotation / double-click zoom toggle
   - Centralized `VERSION` file and automated `build-release.ps1` packaging
+
+- **v1.1** (2025): Bug fix
+  - Fixed drag to pan in the image viewer
 
 - **v1.0.0** (2025): Initial release
   - Basic file preview functionality
