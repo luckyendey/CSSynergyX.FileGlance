@@ -272,10 +272,27 @@
         if (item) viewFile(item.url, item.name, nextIdx, item.downloadUrl);
     }
 
+    // Synergy has its own shortcuts, such as Esc to close the request. Keys used by the preview must not reach them.
+    function consumeKey(e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }
+
+    function onEscapeKeyUp(e) {
+        if (e.key !== 'Escape') return;
+        consumeKey(e);
+        window.removeEventListener('keyup', onEscapeKeyUp, true);
+    }
+
     function onGlobalKey(e) {
-        if (e.key === 'Escape') { hideModal(); return; }
-        if (e.key === 'ArrowLeft' && activePlaylist.length > 1) { stepPlaylist(-1); e.preventDefault(); return; }
-        if (e.key === 'ArrowRight' && activePlaylist.length > 1) { stepPlaylist(1); e.preventDefault(); return; }
+        if (e.key === 'Escape') {
+            consumeKey(e);
+            window.addEventListener('keyup', onEscapeKeyUp, true);
+            hideModal();
+            return;
+        }
+        if (e.key === 'ArrowLeft' && activePlaylist.length > 1) { stepPlaylist(-1); consumeKey(e); return; }
+        if (e.key === 'ArrowRight' && activePlaylist.length > 1) { stepPlaylist(1); consumeKey(e); return; }
         if (!currentViewer || !currentViewer.onKey) return;
         currentViewer.onKey(e);
     }
@@ -332,8 +349,9 @@
         document.getElementById(CFG.ids.modal).style.display = 'flex';
         var closeBtn = document.getElementById(CFG.ids.close);
         if (closeBtn && closeBtn.focus) closeBtn.focus();
-        document.removeEventListener('keydown', onGlobalKey);
-        document.addEventListener('keydown', onGlobalKey);
+        // Capture on window, so the preview handles keys before the Synergy page does.
+        window.removeEventListener('keydown', onGlobalKey, true);
+        window.addEventListener('keydown', onGlobalKey, true);
     }
 
     function hideModal() {
@@ -345,7 +363,7 @@
             m.classList.remove('csfg-fullscreen');
         }
         isFullscreen = false;
-        document.removeEventListener('keydown', onGlobalKey);
+        window.removeEventListener('keydown', onGlobalKey, true);
         if (currentViewer && currentViewer.dispose) try { currentViewer.dispose(); } catch (_) { }
         currentViewer = null;
         if (lastFocused && lastFocused.focus) { try { lastFocused.focus(); } catch (_) { } }
@@ -1068,7 +1086,7 @@
         } catch (_) { }
     }
 
-    function createViewButton(item, idx, baseClassName, supported) {
+    function createViewButton(item, idx, baseClassName, supported, playlist) {
         var viewBtn = document.createElement('button');
         viewBtn.type = 'button';
         viewBtn.className = (baseClassName ? baseClassName + ' ' : '') + 'csfg-view-btn';
@@ -1076,7 +1094,8 @@
         if (supported) {
             viewBtn.innerHTML = ICONS.eye + '<span>View</span>';
             viewBtn.title = 'Preview ' + (item.name || 'file');
-            viewBtn.onclick = function () { viewFile(item.url, item.name, idx, item.downloadUrl); return false; };
+            // Each table has its own list for Previous and Next.
+            viewBtn.onclick = function () { activePlaylist = playlist; viewFile(item.url, item.name, idx, item.downloadUrl); return false; };
         } else {
             viewBtn.innerHTML = ICONS.download + '<span>Download</span>';
             viewBtn.title = 'Download ' + (item.name || 'file');
@@ -1125,7 +1144,7 @@
                     playlist.push(item);
                 }
 
-                var btn = createViewButton(item, idx, delBtn ? delBtn.className : '', supported);
+                var btn = createViewButton(item, idx, delBtn ? delBtn.className : '', supported, playlist);
                 if (delBtn) {
                     targetCell.style.whiteSpace = 'nowrap';
                     targetCell.insertBefore(btn, delBtn);
@@ -1133,8 +1152,15 @@
                     targetCell.appendChild(btn);
                 }
             }
+        }
+        if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', run); } else { run(); }
+    }
 
-            if (playlist.length > 0) activePlaylist = playlist;
+    // Adds buttons to the standard attachments and to every free attachment field on the page.
+    function addAllViewButtons() {
+        function run() {
+            var tables = document.querySelectorAll('table[id$="tblAttachments"], table[id*="tblFreeAttachmentField_"]');
+            for (var i = 0; i < tables.length; i++) addViewButtons(tables[i].id);
         }
         if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', run); } else { run(); }
     }
@@ -1142,5 +1168,6 @@
     // --- Exports ---
     window.CSFileGlance = window.CSFileGlance || {};
     window.CSFileGlance.addViewButtons = addViewButtons;
+    window.CSFileGlance.addAllViewButtons = addAllViewButtons;
     window.CSFileGlance.viewFile = viewFile;
 })(window, document);

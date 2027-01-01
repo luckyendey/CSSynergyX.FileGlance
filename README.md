@@ -49,7 +49,7 @@ A **page extension add-in** for Exact Synergy Enterprise that adds inline file v
 
 Once installed, the extension automatically:
 
-1. **Detects attachment tables** on WflRequest pages (1-column and 2-column layouts)
+1. **Detects attachment tables** on WflRequest pages (1-column and 2-column layouts, including free attachment fields)
 2. **Adds "View" or "Download" buttons** next to existing "Delete" buttons (and on read-only rows without Delete buttons), matching the active Synergy theme color
 3. **Enables file preview** when users click "View", or direct download when users click "Download" on unsupported file types
 

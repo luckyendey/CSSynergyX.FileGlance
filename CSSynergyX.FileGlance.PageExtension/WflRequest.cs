@@ -20,45 +20,45 @@ namespace CSSynergyX.FileGlance.PageExtension
 
         private void InitFileGlance(Exact.Web.UI.Page.Form frmMain)
         {
-            HtmlTable tblAttachments = (HtmlTable)frmMain.FindControl("tblAttachments");
-            if (tblAttachments != null)
+            // The script finds the attachment tables itself: the standard one and the free attachment fields.
+            const string initScript = "window.CSFileGlance && window.CSFileGlance.addAllViewButtons && window.CSFileGlance.addAllViewButtons();";
+
+            // The version in the address makes browsers fetch the new script after an update.
+            string scriptPath = "docs/CSSynergyX.FileGlance.js?v=" + typeof(WflRequest).Assembly.GetName().Version;
+
+            var webPage = page as System.Web.UI.Page;
+            var cs = webPage?.ClientScript;
+            string scriptUrl = webPage != null
+                ? webPage.ResolveUrl("~/" + scriptPath)
+                : "/" + scriptPath;
+
+            if (cs != null)
             {
-                // Include external JS from /docs and call it with the table ClientID
-                var webPage = page as System.Web.UI.Page;
-                var cs = webPage?.ClientScript;
-                string scriptUrl = webPage != null
-                    ? webPage.ResolveUrl("~/docs/CSSynergyX.FileGlance.js")
-                    : "/docs/CSSynergyX.FileGlance.js";
+                const string key = "CS_FileGlance_Attachments_ViewButtons";
 
-                if (cs != null)
+                if (!cs.IsClientScriptIncludeRegistered(key))
                 {
-                    string key = "CS_FileGlance_Attachments_ViewButtons";
-
-                    if (!cs.IsClientScriptIncludeRegistered(key))
-                    {
-                        cs.RegisterClientScriptInclude(key, scriptUrl);
-                    }
-
-                    string initKey = key + "_Init_" + tblAttachments.ClientID;
-                    string initScript = "window.CSFileGlance && window.CSFileGlance.addViewButtons && window.CSFileGlance.addViewButtons('" + tblAttachments.ClientID + "');";
-                    if (!cs.IsStartupScriptRegistered(initKey))
-                    {
-                        cs.RegisterStartupScript(typeof(WflRequest), initKey, initScript, true);
-                    }
+                    cs.RegisterClientScriptInclude(key, scriptUrl);
                 }
-                else
+
+                const string initKey = key + "_Init";
+                if (!cs.IsStartupScriptRegistered(typeof(WflRequest), initKey))
                 {
-                    // Fallback: add <script src> then inline initializer
-                    var include = new HtmlGenericControl("script");
-                    include.Attributes["type"] = "text/javascript";
-                    include.Attributes["src"] = scriptUrl;
-                    tblAttachments.Parent.Controls.Add(include);
-
-                    var script = new HtmlGenericControl("script");
-                    script.Attributes["type"] = "text/javascript";
-                    script.InnerHtml = "window.CSFileGlance && window.CSFileGlance.addViewButtons && window.CSFileGlance.addViewButtons('" + tblAttachments.ClientID + "');";
-                    tblAttachments.Parent.Controls.Add(script);
+                    cs.RegisterStartupScript(typeof(WflRequest), initKey, initScript, true);
                 }
+            }
+            else
+            {
+                // Fallback: add <script src> then inline initializer
+                var include = new HtmlGenericControl("script");
+                include.Attributes["type"] = "text/javascript";
+                include.Attributes["src"] = scriptUrl;
+                frmMain.Controls.Add(include);
+
+                var script = new HtmlGenericControl("script");
+                script.Attributes["type"] = "text/javascript";
+                script.InnerHtml = initScript;
+                frmMain.Controls.Add(script);
             }
         }
     }
